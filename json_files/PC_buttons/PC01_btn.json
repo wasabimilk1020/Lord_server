@@ -1,0 +1,232 @@
+{
+    "던전": {
+        "사냥": {
+            "x": 1142,
+            "y": 375,
+            "xRange": 10,
+            "yRange": 10,
+            "charging": 0
+        },
+        "어둠의숲": {
+            "x": 1142,
+            "y": 510,
+            "xRange": 10,
+            "yRange": 10,
+            "charging": 2
+        },
+        "타락한미궁": {
+            "x": 1142,
+            "y": 510,
+            "xRange": 10,
+            "yRange": 10,
+            "charging": 1
+        },
+        "수련의전당": {
+            "x": 1141,
+            "y": 565,
+            "xRange": 10,
+            "yRange": 10,
+            "charging": 0
+        },
+        "상아탑": {
+            "x": 665,
+            "y": 675,
+            "xRange": 10,
+            "yRange": 10,
+            "charging": 2
+        },
+        "안타라스": {
+            "x": 1141,
+            "y": 0,
+            "xRange": 10,
+            "yRange": 10,
+            "charging": 0
+        },
+        "이벤트던전": {
+            "x": 1045,
+            "y": 655,
+            "xRange": 10,
+            "yRange": 10,
+            "charging": 0
+        }
+    },
+    "루틴": {
+        "모닝": {
+            "x": 33,
+            "y": 10,
+            "xRange": 30,
+            "yRange": 30,
+            "charging": 4
+        },
+        "우편": {
+            "x": 15,
+            "y": 25,
+            "xRange": 40,
+            "yRange": 40,
+            "charging": 0
+        },
+        "라탄": {
+            "x": 15,
+            "y": 25,
+            "xRange": 40,
+            "yRange": 40,
+            "charging": 4
+        },
+        "아이템분해": {
+            "x": 15,
+            "y": 25,
+            "xRange": 40,
+            "yRange": 40,
+            "charging": 0
+        },
+        "임무": {
+            "x": 0,
+            "y": 0,
+            "xRange": 0,
+            "yRange": 0,
+            "charging": 0
+        },
+        "부모닝": {
+            "x": 0,
+            "y": 0,
+            "xRange": 0,
+            "yRange": 0,
+            "charging": 0
+        },
+        "부임무": {
+            "x": 0,
+            "y": 0,
+            "xRange": 0,
+            "yRange": 0,
+            "charging": 0
+        },
+        "임무시작": {
+            "x": 0,
+            "y": 0,
+            "xRange": 0,
+            "yRange": 0,
+            "charging": 0
+        },
+        "부케릭": {
+            "x": 0,
+            "y": 0,
+            "xRange": 0,
+            "yRange": 0,
+            "charging": 0
+        },
+        "본케릭": {
+            "x": 0,
+            "y": 0,
+            "xRange": 0,
+            "yRange": 0,
+            "charging": 0
+        }
+    },
+    "세팅": {
+        "10M": {
+            "x": 15,
+            "y": 25,
+            "xRange": 40,
+            "yRange": 40,
+            "charging": 0
+        },
+        "제한없음": {
+            "x": 15,
+            "y": 25,
+            "xRange": 40,
+            "yRange": 40,
+            "charging": 0
+        },
+        "포션": {
+            "x": 15,
+            "y": 25,
+            "xRange": 40,
+            "yRange": 40,
+            "charging": 0
+        },
+        "불": {
+            "x": 15,
+            "y": 25,
+            "xRange": 40,
+            "yRange": 40,
+            "charging": 0
+        },
+        "물": {
+            "x": 15,
+            "y": 25,
+            "xRange": 40,
+            "yRange": 40,
+            "charging": 0
+        },
+        "재시작": {
+            "x": 15,
+            "y": 25,
+            "xRange": 40,
+            "yRange": 40,
+            "charging": 0
+        },
+        "다이아": {
+            "x": 15,
+            "y": 25,
+            "xRange": 40,
+            "yRange": 40,
+            "charging": 0
+        },
+        "게임실행": {
+            "x": 0,
+            "y": 0,
+            "xRange": 0,
+            "yRange": 0,
+            "charging": 0
+        },
+        "파티해제": {
+            "x": 0,
+            "y": 0,
+            "xRange": 0,
+            "yRange": 0,
+            "charging": 0
+        },
+        "귀환": {
+            "x": 0,
+            "y": 0,
+            "xRange": 0,
+            "yRange": 0,
+            "charging": 0
+        },
+        "파던입장": {
+            "x": 0,
+            "y": 0,
+            "xRange": 0,
+            "yRange": 0,
+            "charging": 0
+        },
+        "창정렬": {
+            "x": 0,
+            "y": 0,
+            "xRange": 0,
+            "yRange": 0,
+            "charging": 0
+        },
+        "CODE": {
+            "x": 0,
+            "y": 0,
+            "xRange": 0,
+            "yRange": 0,
+            "charging": 0
+        },
+        "아스트라on": {
+            "x": 0,
+            "y": 0,
+            "xRange": 0,
+            "yRange": 0,
+            "charging": 0
+        },
+        "아스트라off": {
+            "x": 0,
+            "y": 0,
+            "xRange": 0,
+            "yRange": 0,
+            "charging": 0
+        }
+    }
+}
