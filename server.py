@@ -14,7 +14,7 @@ from socketio import Server, WSGIApp
 
 import utils
 from shared import (
-  DUNGEON_SLOTS, GUI_PORT, MAX_STATUS_MINUTES, PC_COUNT, STATUS_MINUTES,
+  DUNGEON_SLOTS, GAME_PORT, GUI_PORT, WEB_PORT, MAX_STATUS_MINUTES, PC_COUNT, STATUS_MINUTES,
   dungeon_options, load_dungeon_schedule, save_dungeon_schedule
 )
 from gui_server import GuiServer
@@ -447,7 +447,7 @@ class WebSocketServer:
         f"{pc} · {name} 오류",
         f"{routine} · {message}"
       ]
-      WindowsToaster("Lin2M").show_toast(toast)
+      WindowsToaster("LORDNINE").show_toast(toast)
     except Exception:
       utils.logging.exception("Windows 알림 실패 pc=%s name=%s", pc, name)
 
@@ -554,7 +554,7 @@ def load_buttons():
   return buttons
 
 
-def main(host="192.168.50.29", port=5000, gui_port=GUI_PORT, web=False, web_port=5002, web_dir=None, web_host="127.0.0.1"):
+def main(host="192.168.50.29", port=GAME_PORT, gui_port=GUI_PORT, web=False, web_port=WEB_PORT, web_dir=None, web_host="127.0.0.1"):
   server = gui = web_service = None
   try:
     server = WebSocketServer(host, port, buttons_by_pc=load_buttons())
@@ -602,10 +602,13 @@ def main(host="192.168.50.29", port=5000, gui_port=GUI_PORT, web=False, web_port
 
 if __name__ == "__main__":
   import argparse
-  parser = argparse.ArgumentParser(description="Lin2M 서버")
+  parser = argparse.ArgumentParser(description="LORDNINE 서버")
+  parser.add_argument("--host", default="192.168.50.29", help="게임 클라이언트 바인딩 주소")
+  parser.add_argument("--port", type=int, default=GAME_PORT, help="게임 클라이언트 포트")
   parser.add_argument("--web", action="store_true", help="로컬 웹 관리 화면 활성화")
   parser.add_argument("--web-host", default="127.0.0.1", help="웹 관리 화면 바인딩 주소")
-  parser.add_argument("--web-port", type=int, default=5002)
+  parser.add_argument("--web-port", type=int, default=WEB_PORT)
   parser.add_argument("--web-dir", help="React 빌드 dist 경로")
   args = parser.parse_args()
-  raise SystemExit(main(web=args.web, web_port=args.web_port, web_dir=args.web_dir, web_host=args.web_host))
+  raise SystemExit(main(host=args.host, port=args.port, web=args.web, web_port=args.web_port,
+                        web_dir=args.web_dir, web_host=args.web_host))

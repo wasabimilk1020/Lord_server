@@ -30,7 +30,7 @@ class MobileModeTest(unittest.TestCase):
       "세팅": {"힐ON": config, "힐OFF": config},
       "묶음": {"모닝": {"commands": ["루틴0", "루틴1"]}},
     }
-    with patch("utils.load_button_json", return_value=groups):
+    with patch("utils.load_button_json", return_value=groups), patch("gui_main.PC_COUNT", 8):
       self.window = MainWindow()
     self.addCleanup(self.window.deleteLater)
     self.server = Mock(spec=GuiClient)

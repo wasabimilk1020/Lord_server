@@ -16,11 +16,10 @@ from gevent import pywsgi
 from socketio import Server, WSGIApp
 
 import utils
-from shared import ROUTINES, STATUS_MINUTES, MAX_STATUS_MINUTES
+from shared import ROUTINES, STATUS_MINUTES, MAX_STATUS_MINUTES, WEB_PORT
 from storage import RESULT_LABELS, FAILURE_RESULTS, STATUS_BUTTON, EXCLUDED_BUTTONS, retention_start
 
 WEB_HOST = "127.0.0.1"
-WEB_PORT = 5002
 MAX_IMAGE = 4 * 1024 * 1024
 ERROR_EVENTS = frozenset(("request_failed", "save_failed", "delete_failed", "history_error", "diamond_error"))
 
@@ -63,7 +62,7 @@ class StaticFrontend:
       status, body, mime = "404 Not Found", b"Not found", "text/plain"
     elif not path.is_file():
       if raw == "/" and not (self.dist / "index.html").exists():
-        status, body, mime = "503 Service Unavailable", b"Build lin2m-web and pass --web-dir <dist>.", "text/plain"
+        status, body, mime = "503 Service Unavailable", b"Build the LORDNINE web UI and pass --web-dir <dist>.", "text/plain"
       else:
         status, body, mime = "404 Not Found", b"Not found", "text/plain"
     else:
@@ -501,7 +500,7 @@ class WebServer:
     self.server = server
     self.port = port
     self.host = host
-    self.token_path = Path(token_path) if token_path else Path.home() / ".lin2m-web.token"
+    self.token_path = Path(token_path) if token_path else Path.home() / ".lord-web.token"
     self.key = access_key(self.token_path)
     self.controller = WebController(server)
     self.sio = Server(async_mode="gevent", ping_interval=15, ping_timeout=20,

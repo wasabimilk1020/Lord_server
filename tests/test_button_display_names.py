@@ -175,43 +175,28 @@ class ConfiguredDungeonsTest(unittest.TestCase):
       (("파괴된성채60레벨", "13"), ("격전의섬60레벨", "19"))
     ))
 
-  def test_all_eight_pc_configs_and_dropdowns(self):
-    groups = {
-      "격전의섬": [f"{n}레벨" for n in (40, 50, 55, 60, 70, 78, 80)],
-      "파괴된성채": [f"{n}레벨" for n in (40, 50, 55, 60, 70, 78, 80)],
-      "크루마탑": [f"{n}층" for n in (1, 2, 3, 4, 5, 6)],
-      "안타라스": [f"{n}층" for n in (1, 4)],
-      "상아탑": [f"{n}층" for n in (1, 2, 3)],
-      "여명의사원": [f"{n}레벨" for n in (40, 50, 55, 60, 70)],
-    }
-    expected = {group + label for group, labels in groups.items() for label in labels}
-    self.assertEqual(len(expected), 30)
+  def test_lordnine_pc_configs_and_buttons(self):
+    from shared import PC_COUNT, GAME_PORT, GUI_PORT, WEB_PORT
+    self.assertEqual((GAME_PORT, GUI_PORT, WEB_PORT), (5010, 5011, 5012))
     root = Path(__file__).resolve().parents[1]
-    for i in range(1, 9):
+    expected = ["사냥", "어둠의숲", "타락한미궁", "수련의전당", "상아탑", "안타라스", "이벤트던전"]
+    for i in range(1, PC_COUNT + 1):
       with self.subTest(pc=i):
         data = utils.load_button_json(root / "json_files/PC_buttons" / f"PC{i:02d}_btn.json")
-        dungeons = data["던전"]
-        self.assertEqual({name for name, cfg in dungeons.items()
-                          if cfg.get("subgroup") in groups}, expected)
-        for group, labels in groups.items():
-          for label in labels:
-            cfg = dungeons[group + label]
-            self.assertEqual(cfg["display_name"], label)
-            self.assertEqual(cfg["subgroup"], group)
-            for key in ("x", "y", "xRange", "yRange", "charging"):
-              self.assertIs(type(cfg[key]), int)
-        self.assertFalse({"격전의섬", "파괴된성채", "크루마탑", "안타라스",
-                          "상아탑", "여명의사원"} & dungeons.keys())
-        self.assertEqual(dungeons["크루마"]["subgroup"], "레이드")
+        self.assertEqual(list(data["던전"]), expected)
+        self.assertIn("모닝", data["루틴"])
+        self.assertNotIn("모닝", data.get("묶음", {}))
+        for config in data["던전"].values():
+          for key in ("x", "y", "xRange", "yRange", "charging"):
+            self.assertIs(type(config[key]), int)
 
     with patch.object(utils, "load_button_json", return_value=data):
       container = Tab(1)
     self.addCleanup(container.deleteLater)
     tab = container.tab_contents["PC01"]
-    for group, labels in groups.items():
-      button = tab.button_group_widgets[group + labels[0]]
-      self.assertEqual(button.text(), group)
-      self.assertEqual([action.defaultWidget().text() for action in button.menu().actions()], labels)
+    for name in expected + ["모닝"]:
+      self.assertIn(name, tab.button_widgets)
+      self.assertEqual(tab.button_widgets[name].text(), name)
 
 
 

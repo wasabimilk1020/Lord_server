@@ -4,8 +4,10 @@ from pathlib import Path
 
 
 GUI_HOST = "127.0.0.1"
-GUI_PORT = 5001
-PC_COUNT = 8
+GAME_PORT = 5010
+GUI_PORT = 5011
+WEB_PORT = 5012
+PC_COUNT = 3
 STATUS_MINUTES = 30
 MAX_STATUS_MINUTES = 1440
 
@@ -61,7 +63,7 @@ def save_dungeon_schedule(path, selected):
 
 
 def token_file(port):
-  return Path.home() / f".lin2m-gui-{port}.token"
+  return Path.home() / f".lord-gui-{port}.token"
 
 
 def encode(event, *args):

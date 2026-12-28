@@ -15,7 +15,7 @@ from tab import Tab
 class MainWindow(QMainWindow):
   def __init__(self):
     super().__init__()
-    self.setWindowTitle("Lineage2M")
+    self.setWindowTitle("LORDNINE")
     self.setGeometry(1920, 880, 1080, 1000)
     self.mobile_mode = False
     self.long_press = MobileLongPress(self)
