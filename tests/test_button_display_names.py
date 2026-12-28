@@ -168,12 +168,8 @@ class ConfiguredDungeonsTest(unittest.TestCase):
   def setUpClass(cls):
     cls.app = QApplication.instance() or QApplication([])
 
-  def test_dungeon_schedules_use_level_60_commands(self):
-    self.assertEqual(ROUTINES, (
-      (("모닝", "09"), ("오전 우편", "10"), ("오후 우편", "14"),
-       ("저녁 우편", "18"), ("밤 우편", "22")),
-      (("파괴된성채60레벨", "13"), ("격전의섬60레벨", "19"))
-    ))
+  def test_lordnine_schedule_is_only_ratan(self):
+    self.assertEqual(ROUTINES, ((("오전 라탄", "11"), ("저녁 라탄", "19")),))
 
   def test_lordnine_pc_configs_and_buttons(self):
     from shared import PC_COUNT, GAME_PORT, GUI_PORT, WEB_PORT

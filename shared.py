@@ -13,14 +13,12 @@ MAX_STATUS_MINUTES = 1440
 
 # 표시 이름, 실행 시각(시). 분은 스케줄 설정 시 결정한다.
 ROUTINES = (
-  (("모닝", "09"), ("오전 우편", "10"), ("오후 우편", "14"),
-   ("저녁 우편", "18"), ("밤 우편", "22")),
-  (("파괴된성채60레벨", "13"), ("격전의섬60레벨", "19"))
+  (("오전 라탄", "11"), ("저녁 라탄", "19")),
 )
+ROUTINE_MINUTE_RANGE = (50, 55)
 
-
-# 예약 슬롯은 고정하며 선택한 실제 명령만 실행 시점에 바꾼다.
-DUNGEON_DEFAULTS = {"파괴된성채": "파괴된성채60레벨", "격전의섬": "격전의섬60레벨"}
+# LORDNINE에는 던전 선택형 예약 슬롯이 없다.
+DUNGEON_DEFAULTS = {}
 DUNGEON_SLOTS = {command: group for group, command in DUNGEON_DEFAULTS.items()}
 
 

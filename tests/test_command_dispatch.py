@@ -24,7 +24,7 @@ class CommandDispatchTest(unittest.TestCase):
   def setUp(self):
     config = {"x": 10, "y": 20, "xRange": 3, "yRange": 4, "charging": 5}
     buttons = {
-      "루틴": {"우편": config, "아이템분해": config},
+      "루틴": {"우편": config, "라탄": config, "아이템분해": config},
       "세팅": {name: {} for name in ("재시작", "게임실행", "CODE", "로그삭제")}
     }
     with patch.object(utils, "load_button_json", return_value=buttons):
@@ -137,8 +137,8 @@ class CommandDispatchTest(unittest.TestCase):
       job.run()
     self.assertTrue(any("source=schedule" in line for line in logs.output))
     self.assertEqual(self.emit.call_args_list, [
-      call("button_schedule", {"우편": [10, 20, 3, 4, 5], "character_list": {"A": 101}}, to="sid1"),
-      call("button_schedule", {"우편": [10, 20, 3, 4, 5], "character_list": {"C": 103}}, to="sid2")
+      call("button_schedule", {"라탄": [10, 20, 3, 4, 5], "character_list": {"A": 101}}, to="sid1"),
+      call("button_schedule", {"라탄": [10, 20, 3, 4, 5], "character_list": {"C": 103}}, to="sid2")
     ])
 
   def test_cross_thread_notification_runs_on_gui_thread(self):

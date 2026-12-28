@@ -5,7 +5,7 @@ from datetime import datetime, timedelta
 import gevent
 import schedule
 
-from shared import DUNGEON_SLOTS, ROUTINES, STATUS_MINUTES
+from shared import DUNGEON_SLOTS, ROUTINES, ROUTINE_MINUTE_RANGE, STATUS_MINUTES
 
 
 class Scheduler(schedule.Scheduler):
@@ -36,13 +36,19 @@ class Scheduler(schedule.Scheduler):
       self.worker = None
 
   def set_time(self, available_buttons, dungeon_groups=()):
+    self._set_routine_times(available_buttons, dungeon_groups)
+    self.clear("routine_refresh")
+    self.every().day.at("00:00").do(
+      self._set_routine_times, available_buttons, dungeon_groups
+    ).tag("routine_refresh")
+
+  def _set_routine_times(self, available_buttons, dungeon_groups):
     self.clear("routine")
-    minutes = [random.randint(10, 50) for _ in range(5)]
     rows = []
     for group in ROUTINES:
       times = []
       for title, hour in group:
-        at = f"{hour}:{random.choice(minutes):02d}"
+        at = f"{hour}:{random.randint(*ROUTINE_MINUTE_RANGE):02d}"
         times.append(at)
         button = title.split()[-1]
         dungeon = DUNGEON_SLOTS.get(button)

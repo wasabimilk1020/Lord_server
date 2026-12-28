@@ -38,7 +38,7 @@ class GuiConnectionTest(unittest.TestCase):
     self.addCleanup(home.stop)
     os.makedirs("json_files/PC_buttons")
     config = {"x": 10, "y": 20, "xRange": 3, "yRange": 4, "charging": 5}
-    groups = {"던전": {}, "루틴": {"우편": config}, "세팅": {}}
+    groups = {"던전": {}, "루틴": {"라탄": config}, "세팅": {}}
     for i in range(1, 9):
       utils.write_json(f"json_files/PC_buttons/PC{i:02d}_btn.json", groups)
     self.ws = WebSocketServer(port=0, buttons_by_pc=load_buttons())
@@ -76,7 +76,7 @@ class GuiConnectionTest(unittest.TestCase):
     self.wait(lambda: not self.ws.alerts)
     client.close()
     self.wait(lambda: self.gui.peer is None)
-    self.ws.execution_result("sid", dict(button_name="우편", character_name="A",
+    self.ws.execution_result("sid", dict(button_name="라탄", character_name="A",
                                          result="ROUTINE_FAILED", message="창 없음"))
     other, _ = self.connect_gui()
     tab = other.tab.tab_contents["PC01"]
@@ -96,7 +96,7 @@ class GuiConnectionTest(unittest.TestCase):
     tab = win.tab.tab_contents["PC01"]
     row = tab.rowId["A"]
     self.ws.set_alerts(False)
-    self.ws.execution_result("sid", dict(button_name="우편", character_name="A",
+    self.ws.execution_result("sid", dict(button_name="라탄", character_name="A",
                                          result="ROUTINE_FAILED", message="실패 메시지"))
     self.wait(lambda: tab.active_errors and row.text(4) == "실패")
     record, = self.ws.history.open_errors()
@@ -174,24 +174,24 @@ class GuiConnectionTest(unittest.TestCase):
 
     job.run()
     self.emit.assert_called_once_with("button_schedule", {
-      "우편": [10, 20, 3, 4, 5], "character_list": {"B": 12}
+      "라탄": [10, 20, 3, 4, 5], "character_list": {"B": 12}
     }, to="sid")
     self.ws.get_diamond("sid", [123, "B"])
-    self.ws.execution_result("sid", dict(button_name="우편", character_name="B", result="SUCCESS"))
+    self.ws.execution_result("sid", dict(button_name="라탄", character_name="B", result="SUCCESS"))
     new_win, _ = self.connect_gui()
     new_tab = new_win.tab.tab_contents["PC01"]
     self.wait(lambda: new_win.execution_history.day_records)
     self.assertTrue(new_tab.is_online)
     self.assertEqual(new_tab.selected_names(), ["B"])
-    self.assertIn("우편", new_tab.animations)
+    self.assertIn("라탄", new_tab.animations)
     self.assertEqual(new_tab.status_message, tab.status_message)
     self.assertTrue(new_tab.run_btn.isChecked())
     self.assertEqual(self.ws.scheduler.get_jobs("chkStatusSchedule_PC01"), [status])
     self.assertIs(self.ws.scheduler.get_jobs("routine")[0], job)
-    self.assertEqual(new_win.schedule_table.tables[0].item(0, 1).text(), job.at_time.strftime("%H:%M"))
+    self.assertEqual(new_win.schedule_table.tables[0].item(0, 0).text(), job.at_time.strftime("%H:%M"))
     self.assertEqual(new_win.diamond_status.total_label.text(), "총 다이아: 123")
     self.assertEqual(self.emit.call_count, 1)
-    self.ws.task_finished("sid", "우편")
+    self.ws.task_finished("sid", "라탄")
     self.wait(lambda: not new_tab.animations)
 
   def test_live_commands_editor_and_database_requests(self):
@@ -199,14 +199,14 @@ class GuiConnectionTest(unittest.TestCase):
     tab = win.tab.tab_contents["PC01"]
     tab.json_editor.tables[("PC01", "루틴")].item(0, 1).setText("66")
     tab.json_editor.save_json()
-    tab.button_widgets["우편"].click()
-    self.wait(lambda: "우편" in tab.animations)
-    self.assertEqual(self.emit.call_args.args[1]["우편"][0], 66)
+    tab.button_widgets["라탄"].click()
+    self.wait(lambda: "라탄" in tab.animations)
+    self.assertEqual(self.emit.call_args.args[1]["라탄"][0], 66)
     self.ws.logEvent("sid", ["완료", "B", 1])
     self.wait(lambda: tab.rowId["B"].text(3) == "완료")
     client.set_game_server("PC01", "A", "서버1")
     self.wait(lambda: self.ws.diamonds.records()[0][2] == "서버1")
-    self.ws.execution_result("sid", dict(button_name="우편", character_name="A", result="SUCCESS"))
+    self.ws.execution_result("sid", dict(button_name="라탄", character_name="A", result="SUCCESS"))
     client.load_history(date.today())
     self.wait(lambda: win.execution_history.day_records)
     client.delete_history()
@@ -223,7 +223,7 @@ class GuiConnectionTest(unittest.TestCase):
     editor.add_row("PC01", "묶음")
     bundles = editor.tables[("PC01", "묶음")]
     bundles.setItem(0, 0, QTableWidgetItem("정리"))
-    bundles.setItem(0, 1, QTableWidgetItem("우편, 스킬북분해"))
+    bundles.setItem(0, 1, QTableWidgetItem("라탄, 스킬북분해"))
     editor.save_json()
     self.wait(lambda: "정리" in self.ws.bundles_by_pc["PC01"])
     sent = []
@@ -233,7 +233,7 @@ class GuiConnectionTest(unittest.TestCase):
     self.emit.side_effect = enqueue
     tab.bundle_widgets["정리"].click()
     self.wait(lambda: len(tab.animations) == 2)
-    self.assertEqual(sent, ["우편", "스킬북분해"])
+    self.assertEqual(sent, ["라탄", "스킬북분해"])
     self.assertFalse(tab.bundle_widgets["정리"].isEnabled())
 
     client.close()
@@ -241,10 +241,10 @@ class GuiConnectionTest(unittest.TestCase):
     other, _ = self.connect_gui()
     new_tab = other.tab.tab_contents["PC01"]
     self.assertEqual(new_tab.bundle_widgets["정리"].text(), "정리 (2)")
-    self.ws.task_finished("sid", "우편")
+    self.ws.task_finished("sid", "라탄")
     self.ws.task_finished("sid", "스킬북분해")
     self.wait(lambda: new_tab.bundle_widgets["정리"].isEnabled())
-    self.assertEqual(sent, ["우편", "스킬북분해"])
+    self.assertEqual(sent, ["라탄", "스킬북분해"])
 
   def test_reconnect_does_not_replay_offline_commands_or_stale_state(self):
     win, client = self.connect_gui()

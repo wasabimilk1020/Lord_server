@@ -17,8 +17,8 @@ class ServerCoreTest(unittest.TestCase):
     self.tmp = tmp.name
     config = {"x": 10, "y": 20, "xRange": 3, "yRange": 4, "charging": 5}
     self.buttons = {
-      "PC01": {"루틴": {"우편": config, "아이템분해": config}},
-      "PC02": {"루틴": {"우편": dict(config, x=77)}}
+      "PC01": {"루틴": {"라탄": config, "우편": config, "모닝": config, "아이템분해": config}},
+      "PC02": {"루틴": {"라탄": dict(config, x=77), "우편": config}}
     }
     self.ws = self.make_server()
     self.emit = self.ws.sio.emit = Mock()
@@ -36,16 +36,16 @@ class ServerCoreTest(unittest.TestCase):
     self.ws.scheduler.set_status("PC01", True)
     self.ws.set_time()
     jobs = self.ws.scheduler.get_jobs("routine")
-    self.assertEqual(len(jobs), 4)
+    self.assertEqual(len(jobs), 2)
     self.assertEqual(len(self.ws.scheduler.get_jobs("chkStatusSchedule_PC01")), 1)
-    self.assertEqual([job.at_time.hour for job in jobs], [10, 14, 18, 22])
-    self.assertTrue(all(10 <= job.at_time.minute <= 50 for job in jobs))
+    self.assertEqual([job.at_time.hour for job in jobs], [11, 19])
+    self.assertTrue(all(50 <= job.at_time.minute <= 55 for job in jobs))
     self.ws.runServer()
     self.ws.set_selection("PC01", ["B"])
     jobs[0].next_run = datetime.now() - timedelta(seconds=1)
     gevent.sleep(0.05)
     self.emit.assert_called_once_with("button_schedule", {
-      "우편": [10, 20, 3, 4, 5], "character_list": {"B": 12}
+      "라탄": [10, 20, 3, 4, 5], "character_list": {"B": 12}
     }, to="sid1")
     self.assertGreater(jobs[0].next_run, datetime.now())
     worker = self.ws.scheduler.worker
@@ -54,42 +54,41 @@ class ServerCoreTest(unittest.TestCase):
     self.assertTrue(worker.dead)
     self.assertFalse(self.ws.scheduler.jobs)
 
-  def test_dungeon_selection_dispatches_same_command_with_each_pc_coordinates(self):
-    group = "파괴된성채"
-    default = group + "60레벨"
-    selected = group + "70레벨"
-    config = {"x": 10, "y": 20, "xRange": 3, "yRange": 4, "charging": 5, "subgroup": group}
-    for pc, x in (("PC01", 10), ("PC02", 77)):
-      self.ws.set_buttons(pc, {"던전": {
-        default: dict(config, display_name="60레벨"),
-        selected: dict(config, x=x, display_name="70레벨"),
+  def test_old_dungeon_reservations_are_excluded(self):
+    config = {"x": 10, "y": 20, "xRange": 3, "yRange": 4, "charging": 5}
+    for pc in self.buttons:
+      self.ws.set_buttons(pc, {**self.buttons[pc], "던전": {
+        "파괴된성채60레벨": dict(config, subgroup="파괴된성채"),
+        "격전의섬60레벨": dict(config, subgroup="격전의섬"),
       }})
-    self.ws.connect("sid2", {"QUERY_STRING": "computer_id=PC02"})
-    self.ws.revAccount("sid2", {"C": 21})
     self.ws.set_time()
-    job, = [j for j in self.ws.scheduler.get_jobs("routine") if j.at_time.hour == 13]
-    times = self.ws.scheduler.times
-    self.ws.set_dungeon_schedule(group, selected)
-    self.assertIs(self.ws.scheduler.times, times)
-    self.assertIn(job, self.ws.scheduler.get_jobs("routine"))
-    self.emit.reset_mock()
-    job.run()
-    self.assertEqual(self.emit.call_count, 2)
-    self.emit.assert_any_call("button_schedule", {
-      selected: [10, 20, 3, 4, 5], "character_list": {"A": 11, "B": 12}
-    }, to="sid1")
-    self.emit.assert_any_call("button_schedule", {
-      selected: [77, 20, 3, 4, 5], "character_list": {"C": 21}
-    }, to="sid2")
-    restored = self.make_server()
-    self.assertEqual(restored.gui_snapshot()["dungeon_schedule"]["selected"][group], selected)
-    self.ws.set_dungeon_schedule(group, group + "999레벨")
-    self.assertEqual(self.ws.dungeon_schedule[group], selected)
-    self.ws.set_buttons("PC02", {"던전": {default: config}})
-    self.emit.reset_mock()
-    with self.assertLogs(level="WARNING"):
-      job.run()
-    self.emit.assert_not_called()
+    self.assertEqual([job.at_time.hour for job in self.ws.scheduler.get_jobs("routine")], [11, 19])
+    self.assertEqual(self.ws.gui_snapshot()["dungeon_schedule"], {"options": {}, "selected": {}})
+    self.ws.set_dungeon_schedule("격전의섬", "격전의섬60레벨")
+    self.assertEqual(self.ws.dungeon_schedule, {})
+
+  def test_random_minutes_are_independent_and_inclusive(self):
+    with patch("schedule_manager.random.randint", side_effect=[50, 55]) as randint:
+      self.ws.set_time()
+    self.assertEqual(self.ws.scheduler.times, [["11:50", "19:55"]])
+    self.assertEqual(randint.call_args_list, [unittest.mock.call(50, 55)] * 2)
+    self.assertEqual([job.job_func.args[0] for job in self.ws.scheduler.get_jobs("routine")], ["라탄", "라탄"])
+
+  def test_daily_randomization_preserves_status_and_notifies_gui(self):
+    self.ws.on_event = Mock()
+    self.ws.set_status("PC01", True)
+    status, = self.ws.scheduler.get_jobs("chkStatusSchedule_PC01")
+    with patch("schedule_manager.random.randint", side_effect=[50, 51, 54, 55]):
+      self.ws.set_time()
+      self.assertEqual(self.ws.scheduler.times, [["11:50", "19:51"]])
+      refresh, = self.ws.scheduler.get_jobs("routine_refresh")
+      self.assertEqual(refresh.at_time.strftime("%H:%M"), "00:00")
+      refresh.run()
+    self.assertEqual(self.ws.scheduler.times, [["11:54", "19:55"]])
+    self.ws.on_event.assert_called_with("schedule_times", [["11:54", "19:55"]])
+    self.assertEqual(len(self.ws.scheduler.get_jobs("routine")), 2)
+    self.assertEqual(self.ws.scheduler.get_jobs("chkStatusSchedule_PC01"), [status])
+    self.assertEqual(self.ws.scheduler.get_jobs("routine_refresh"), [refresh])
 
   def test_scheduled_commands_use_latest_settings_and_connected_pcs(self):
     self.ws.connect("sid2", {"QUERY_STRING": "computer_id=PC02"})
@@ -100,7 +99,7 @@ class ServerCoreTest(unittest.TestCase):
     self.emit.reset_mock()
     job.run()
     self.emit.assert_called_once_with("button_schedule", {
-      "우편": [77, 20, 3, 4, 5], "character_list": {"C": 21}
+      "라탄": [77, 20, 3, 4, 5], "character_list": {"C": 21}
     }, to="sid2")
     self.ws.disconnect("sid2")
     job.run()

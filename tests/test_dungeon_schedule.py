@@ -10,7 +10,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PyQt5.QtWidgets import QApplication
 
 from shared import (
-  DUNGEON_DEFAULTS, ROUTINES, dungeon_options, load_dungeon_schedule,
+  dungeon_options, load_dungeon_schedule,
   save_dungeon_schedule
 )
 from schedule_table import ScheduleTable
@@ -21,6 +21,26 @@ from main import GuiBridge
 
 CASTLE = "파괴된성채"
 ISLAND = "격전의섬"
+
+DUNGEON_DEFAULTS = {CASTLE: CASTLE + "60레벨", ISLAND: ISLAND + "60레벨"}
+SLOTS = {command: group for group, command in DUNGEON_DEFAULTS.items()}
+ROUTINES = ((("모닝", "09"),), ((CASTLE + "60레벨", "13"), (ISLAND + "60레벨", "19")))
+
+
+class DungeonFixture(unittest.TestCase):
+  def setUp(self):
+    patches = {
+      "shared.DUNGEON_DEFAULTS": DUNGEON_DEFAULTS,
+      "schedule_table.DUNGEON_SLOTS": SLOTS,
+      "main.ROUTINES": ROUTINES,
+      "activity.DUNGEON_DEFAULTS": DUNGEON_DEFAULTS,
+      "activity.DUNGEON_SLOTS": SLOTS,
+      "activity.ROUTINE_NAMES": ("모닝", CASTLE + "60레벨", ISLAND + "60레벨"),
+    }
+    for target, value in patches.items():
+      patcher = patch(target, value)
+      patcher.start()
+      self.addCleanup(patcher.stop)
 
 
 def configs():
@@ -34,7 +54,7 @@ def configs():
   }
 
 
-class DungeonScheduleTest(unittest.TestCase):
+class DungeonScheduleTest(DungeonFixture):
   def test_common_options_use_actual_command_and_display_name(self):
     second = configs()
     del second[ISLAND + "78레벨"]
@@ -64,12 +84,13 @@ class DungeonScheduleTest(unittest.TestCase):
       self.assertEqual(list(Path(tmp).iterdir()), [path])
 
 
-class DungeonScheduleWidgetTest(unittest.TestCase):
+class DungeonScheduleWidgetTest(DungeonFixture):
   @classmethod
   def setUpClass(cls):
     cls.app = QApplication.instance() or QApplication([])
 
   def setUp(self):
+    super().setUp()
     self.widget = ScheduleTable()
     self.addCleanup(self.widget.deleteLater)
     self.widget.set_headers([[title for title, _ in group] for group in ROUTINES])

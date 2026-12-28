@@ -20,7 +20,7 @@ class ActivityTest(unittest.TestCase):
     cls.app = QApplication.instance() or QApplication([])
 
   def setUp(self):
-    groups = {"던전": {}, "루틴": {"우편": {}}, "세팅": {}}
+    groups = {"던전": {}, "루틴": {"라탄": {}}, "세팅": {}}
     with patch("utils.load_button_json", return_value=groups):
       self.win = MainWindow()
     self.addCleanup(self.win.deleteLater)
@@ -33,7 +33,7 @@ class ActivityTest(unittest.TestCase):
     self.win.show()
     self.app.processEvents()
 
-  def record(self, name, result, time, pc="PC01", button="우편"):
+  def record(self, name, result, time, pc="PC01", button="라탄"):
     return (1, pc, name, button, result, "메시지", f"{self.day} {time}:00")
 
   def click(self, row, col):
@@ -73,7 +73,7 @@ class ActivityTest(unittest.TestCase):
     self.history.date_edit.setDate(self.history.date_edit.date().addDays(-1))
     self.history.show_records(self.day, records)
     self.assertEqual(self.panel.records, [])
-    self.assertEqual(self.tab.result_columns, ["우편"])
+    self.assertEqual(self.tab.result_columns, ["라탄"])
     self.tabs.set_account("PC01", None)
     self.history.show_records(self.day - timedelta(days=1), records)
     self.assertEqual(self.panel.model.rows, records)
@@ -101,7 +101,7 @@ class ActivityTest(unittest.TestCase):
   def test_status_failure_is_detail_only(self):
     record = self.record("B", "EXCEPTION", "10:00", button="status_check_button")
     self.history.show_records(self.day, [record])
-    self.assertEqual(self.tab.result_columns, ["우편"])
+    self.assertEqual(self.tab.result_columns, ["라탄"])
     self.click(self.tab.rowId["B"], 1)
     model = self.panel.model
     self.assertEqual(model.data(model.index(0, 2)), "Status Check")
@@ -133,7 +133,7 @@ class ActivityTest(unittest.TestCase):
     self.assertEqual(self.tab.rowId["A"].text(FIRST_RESULT), "실패")
 
     def choose_manual(menu, point):
-      self.assertEqual([a.text() for a in menu.actions()], ["우편 수동 완료 처리"])
+      self.assertEqual([a.text() for a in menu.actions()], ["라탄 수동 완료 처리"])
       return menu.actions()[0]
 
     with patch("activity.QMenu.exec_", choose_manual):
@@ -151,7 +151,7 @@ class ActivityTest(unittest.TestCase):
 
     def choose_clear(menu, point):
       self.assertEqual([a.text() for a in menu.actions()],
-                       ["우편 수동 완료 처리", "우편 오류 표시만 해제"])
+                       ["라탄 수동 완료 처리", "라탄 오류 표시만 해제"])
       return menu.actions()[1]
 
     index = self.panel.model.index(0, 3)

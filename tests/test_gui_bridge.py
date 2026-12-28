@@ -27,7 +27,7 @@ class GuiBridgeTest(unittest.TestCase):
     os.chdir(tmp.name)
     os.makedirs("json_files/PC_buttons")
     config = {"x": 10, "y": 20, "xRange": 3, "yRange": 4, "charging": 5}
-    groups = {"던전": {}, "루틴": {"우편": config}, "세팅": {}}
+    groups = {"던전": {}, "루틴": {"라탄": config}, "세팅": {}}
     for i in range(1, 9):
       utils.write_json(f"json_files/PC_buttons/PC{i:02d}_btn.json", groups)
     self.win = MainWindow()
@@ -48,7 +48,7 @@ class GuiBridgeTest(unittest.TestCase):
     self.win.schedule_set_btn.click()
     table = self.win.schedule_table.tables[0]
     job = self.ws.scheduler.get_jobs("routine")[0]
-    self.assertEqual(table.item(0, 1).text(), job.at_time.strftime("%H:%M"))
+    self.assertEqual(table.item(0, 0).text(), job.at_time.strftime("%H:%M"))
     self.tab.header_item.setCheckState(0, Qt.Unchecked)
     job.run()
     self.ws.sio.emit.assert_not_called()
@@ -58,7 +58,7 @@ class GuiBridgeTest(unittest.TestCase):
     editor.save_json()
     job.run()
     self.ws.sio.emit.assert_called_once_with("button_schedule", {
-      "우편": [66, 20, 3, 4, 5], "character_list": {"B": 12}
+      "라탄": [66, 20, 3, 4, 5], "character_list": {"B": 12}
     }, to="sid")
     self.tab.reset_status_and_log()
     self.assertEqual(self.ws.selected_by_pc["PC01"], ("A", "B"))
@@ -76,15 +76,15 @@ class GuiBridgeTest(unittest.TestCase):
     table = self.tab.json_editor.tables[("PC01", "루틴")]
     self.assertEqual(table.item(0, 1).text(), "99")
     self.assertIn("추가버튼", self.tab.button_widgets)
-    self.assertEqual(self.ws.buttons_by_pc["PC01"]["우편"]["x"], 99)
+    self.assertEqual(self.ws.buttons_by_pc["PC01"]["라탄"]["x"], 99)
     self.ws.sio.emit.assert_not_called()
-    self.tab.button_widgets["우편"].click()
+    self.tab.button_widgets["라탄"].click()
     self.ws.sio.emit.assert_called_once_with("button_schedule",
-      {"우편": [99, 20, 3, 4, 5], "character_list": {"A": 11, "B": 12}}, to="sid")
+      {"라탄": [99, 20, 3, 4, 5], "character_list": {"A": 11, "B": 12}}, to="sid")
 
   def test_history_refresh_and_confirmed_delete(self):
     history = self.win.execution_history
-    self.ws.execution_result("sid", dict(button_name="우편", character_name="A", result="SUCCESS"))
+    self.ws.execution_result("sid", dict(button_name="라탄", character_name="A", result="SUCCESS"))
     history.refresh_btn.click()
     self.assertEqual(history.table.item(0, 1).text(), "1/2")
     with patch.object(QMessageBox, "question", side_effect=[QMessageBox.No, QMessageBox.Yes]):

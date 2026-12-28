@@ -523,8 +523,8 @@ class MobileModeTest(unittest.TestCase):
   def test_bottom_tabs_restore_without_changing_schedule(self):
     window = self.window
     table = window.schedule_table
-    table.set_time([["09:15", "10:25"], ["13:30", "19:40"]])
-    original_height = table.tables[1].height()
+    table.set_time([["11:50", "19:55"]])
+    original_height = table.tables[0].height()
     window.main_bottom_right_tabs.setCurrentIndex(1)
     self.enter_mobile()
     self.assertTrue(window.main_bottom_right_tabs.isHidden())
@@ -533,9 +533,9 @@ class MobileModeTest(unittest.TestCase):
     self.assertFalse(window.main_bottom_right_tabs.isHidden())
     self.assertEqual(window.main_bottom_right_tabs.currentIndex(), 0)
     self.assertTrue(window.mobile_bottom_buttons[0].isChecked())
-    self.assertEqual(table.tables[1].item(0, 0).text(), "13:30")
-    self.assertGreater(table.tables[1].height(), original_height)
-    self.assertTrue(all(combo.minimumHeight() == 60 for combo in table.combos.values()))
+    self.assertEqual(table.tables[0].item(0, 0).text(), "11:50")
+    self.assertGreater(table.tables[0].height(), original_height)
+    self.assertFalse(table.combos)
     window.mobile_bottom_buttons[1].click()
     self.assertEqual(window.main_bottom_right_tabs.currentIndex(), 1)
     self.assertTrue(window.mobile_bottom_buttons[1].isChecked())
@@ -544,7 +544,7 @@ class MobileModeTest(unittest.TestCase):
     window.set_mobile_mode(False)
     self.assertEqual(window.main_bottom_right_tabs.currentIndex(), 1)
     self.assertFalse(window.main_bottom_right_tabs.isHidden())
-    self.assertEqual(table.tables[1].height(), original_height)
+    self.assertEqual(table.tables[0].height(), original_height)
     self.server.set_time.assert_not_called()
 
   def test_screenshot_popup_receives_images_while_hidden_and_restores_desktop_preview(self):

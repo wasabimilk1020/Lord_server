@@ -20,9 +20,9 @@ class GuiPerformanceTest(unittest.TestCase):
   def setUp(self):
     groups = {
       "던전": {"격전의섬60레벨": {"subgroup": "격전의섬", "display_name": "60레벨"}},
-      "루틴": {"우편": {}, "아이템삭제": {}},
+      "루틴": {"라탄": {}, "아이템삭제": {}},
       "세팅": {},
-      "묶음": {"모닝": {"commands": ["우편", "아이템삭제"]}},
+      "묶음": {"모닝": {"commands": ["라탄", "아이템삭제"]}},
     }
     with patch("utils.load_button_json", return_value=groups):
       self.window = MainWindow()
@@ -36,7 +36,7 @@ class GuiPerformanceTest(unittest.TestCase):
     self.app.processEvents()
     self.day = date.today()
 
-  def record(self, pc, name, result="SUCCESS", stamp="12:00:00", message="완료", button="우편"):
+  def record(self, pc, name, result="SUCCESS", stamp="12:00:00", message="완료", button="라탄"):
     return (1, pc, name, button, result, message, f"{self.day} {stamp}")
 
   def test_repeated_logs_do_not_repaint_tab_icons(self):
@@ -68,11 +68,11 @@ class GuiPerformanceTest(unittest.TestCase):
     a = self.record("PC01", "A", "ROUTINE_FAILED", message="실패")
     b = self.record("PC02", "C")
     history.show_records(self.day, [a, b])
-    index = self.first.result_columns.index("우편") + 4
+    index = self.first.result_columns.index("라탄") + 4
     self.assertEqual(self.first.rowId["A"].text(index), "실패")
     resets = QSignalSpy(self.second.activity.model.modelReset)
     cells = QSignalSpy(self.second.tree_widget.model().dataChanged)
-    row = history.overview_buttons.index("우편")
+    row = history.overview_buttons.index("라탄")
     other_item = history.table.item(row, 2)
     first_item = history.table.item(row, 1)
     history.show_records(self.day, [a, b])
@@ -103,15 +103,15 @@ class GuiPerformanceTest(unittest.TestCase):
   def test_hidden_animations_pause_and_resume_without_enabling_buttons(self):
     tab_bar = self.tabs.tab_container
     for tab in (self.first, self.second):
-      tab.start_animation("우편")
-    a = self.first.animations["우편"]
-    b = self.second.animations["우편"]
+      tab.start_animation("라탄")
+    a = self.first.animations["라탄"]
+    b = self.second.animations["라탄"]
     self.assertEqual(a.state(), QAbstractAnimation.Running)
     self.assertEqual(b.state(), QAbstractAnimation.Paused)
     hidden_time = b.currentTime()
     QTest.qWait(120)
     self.assertEqual(b.currentTime(), hidden_time)
-    self.assertFalse(self.second.button_widgets["우편"].isEnabled())
+    self.assertFalse(self.second.button_widgets["라탄"].isEnabled())
     self.assertFalse(self.second.bundle_widgets["모닝"].isEnabled())
 
     tab_bar.setCurrentIndex(1)
@@ -121,9 +121,9 @@ class GuiPerformanceTest(unittest.TestCase):
     tab_bar.setCurrentIndex(0)
     self.app.processEvents()
     self.assertEqual(a.state(), QAbstractAnimation.Running)
-    self.assertIs(self.first.animations["우편"], a)
-    self.second.stop_animation("우편")
-    self.assertTrue(self.second.button_widgets["우편"].isEnabled())
+    self.assertIs(self.first.animations["라탄"], a)
+    self.second.stop_animation("라탄")
+    self.assertTrue(self.second.button_widgets["라탄"].isEnabled())
     self.assertTrue(self.second.bundle_widgets["모닝"].isEnabled())
 
     # 닫힌 던전 메뉴의 실행 애니메이션도 표시할 때만 재생한다.
@@ -144,20 +144,20 @@ class GuiPerformanceTest(unittest.TestCase):
   def test_mobile_animation_and_layout_preserve_state(self):
     screen = Mock()
     screen.geometry.return_value.width.return_value = 1080
-    self.first.start_animation("우편")
-    self.second.start_animation("우편")
+    self.first.start_animation("라탄")
+    self.second.start_animation("라탄")
     with patch.object(self.window, "screen", return_value=screen):
       self.window.set_mobile_mode(True)
     self.app.processEvents()
-    self.assertFalse(self.first.button_widgets["우편"].isEnabled())
-    self.assertEqual(self.second.animations["우편"].state(), QAbstractAnimation.Paused)
+    self.assertFalse(self.first.button_widgets["라탄"].isEnabled())
+    self.assertEqual(self.second.animations["라탄"].state(), QAbstractAnimation.Paused)
     self.tabs.tab_container.setCurrentIndex(1)
     self.app.processEvents()
-    self.assertEqual(self.second.animations["우편"].state(), QAbstractAnimation.Running)
+    self.assertEqual(self.second.animations["라탄"].state(), QAbstractAnimation.Running)
     self.window.set_mobile_mode(False)
     self.app.processEvents()
-    self.assertFalse(self.second.button_widgets["우편"].isEnabled())
-    self.assertEqual(self.first.animations["우편"].state(), QAbstractAnimation.Paused)
+    self.assertFalse(self.second.button_widgets["라탄"].isEnabled())
+    self.assertEqual(self.first.animations["라탄"].state(), QAbstractAnimation.Paused)
     self.first.stop_all_animations()
     self.second.stop_all_animations()
 

@@ -83,10 +83,11 @@ class BundleTest(unittest.TestCase):
       self.assertEqual(utils.load_json(path), data)
       self.assertIn("모닝", tab.button_widgets)
       self.assertNotIn("모닝", tab.bundle_widgets)
-      self.assertIn("모닝", tab.result_columns)
+      self.assertNotIn("모닝", tab.result_columns)
     self.ws.set_time()
-    job, = [job for job in self.ws.scheduler.get_jobs("routine") if job.at_time.hour == 9]
-    job.run()
+    self.assertFalse(self.ws.scheduler.get_jobs("routine"))
+    for pc in ("PC01", "PC02"):
+      self.ws.send_command(pc, "모닝")
     self.assertEqual([(pc, name, data[4]) for pc, name, _, data in self.sent], [
       ("sid1", "모닝", 4), ("sid2", "모닝", 7),
     ])
