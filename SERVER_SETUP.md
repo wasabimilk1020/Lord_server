@@ -15,11 +15,11 @@ cd C:\Users\eunsu\Documents\python\Lord_server
 python server.py
 ```
 
-기본 게임 서버 바인딩 주소는 기존 설정인 192.168.50.29이다. 다른 PC/네트워크 인터페이스에서 실행하는 경우 `python server.py --host <서버의 IP>`로 지정한다. 게임 클라이언트가 연결할 IP/포트의 Windows 방화벽 허용 여부를 확인한다.
+기본 게임 서버 바인딩 주소는 0.0.0.0이며 LAN과 Tailscale을 포함한 모든 IPv4 인터페이스에서 접속을 받는다. 특정 인터페이스로 제한하려면 `python server.py --host <서버의 IP>`로 지정한다. 게임 클라이언트가 연결할 IP/포트의 Windows 방화벽 허용 여부를 확인한다.
 
 다른 PowerShell에서 같은 저장소로 이동한 후 `python main.py`를 실행한다. PyQt는 자동으로 127.0.0.1:5011에 연결한다.
 
-클라이언트 저장소 Lordnine_client의 각 PC에서 `config_json/client_config.json`의 `server_url`을 `http://192.168.50.29:5010`으로 수정한다. 기존 `computer_id`는 PC01~PC03 중 해당 PC의 값을 유지한다.
+클라이언트 저장소 Lordnine_client의 각 PC에서 `config_json/client_config.json`의 `server_url`을 `http://<서버의 LAN 또는 Tailscale IP>:5010`으로 수정한다. 기존 `computer_id`는 PC01~PC03 중 해당 PC의 값을 유지한다.
 
 현재 JSON이 존재하는 PC01~PC03을 사용한다. 추가 PC가 필요하면 shared.py의 PC_COUNT를 늘리고 해당 PC의 JSON을 추가한다.
 

@@ -603,7 +603,7 @@ def main(host="0.0.0.0", port=GAME_PORT, gui_port=GUI_PORT, web=False, web_port=
 if __name__ == "__main__":
   import argparse
   parser = argparse.ArgumentParser(description="LORDNINE 서버")
-  parser.add_argument("--host", default="192.168.50.29", help="게임 클라이언트 바인딩 주소")
+  parser.add_argument("--host", default="0.0.0.0", help="게임 클라이언트 바인딩 주소")
   parser.add_argument("--port", type=int, default=GAME_PORT, help="게임 클라이언트 포트")
   parser.add_argument("--web", action="store_true", help="로컬 웹 관리 화면 활성화")
   parser.add_argument("--web-host", default="127.0.0.1", help="웹 관리 화면 바인딩 주소")
