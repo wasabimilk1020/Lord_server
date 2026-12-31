@@ -1,1 +1,4 @@
+python-socketio
+gevent
+schedule
 windows-toasts; sys_platform == "win32"

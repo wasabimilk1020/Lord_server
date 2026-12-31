@@ -14,10 +14,9 @@ from socketio import Server, WSGIApp
 
 import utils
 from shared import (
-  DUNGEON_SLOTS, GAME_PORT, GUI_PORT, WEB_PORT, MAX_STATUS_MINUTES, PC_COUNT, STATUS_MINUTES,
+  DUNGEON_SLOTS, GAME_PORT, WEB_PORT, MAX_STATUS_MINUTES, PC_COUNT, STATUS_MINUTES,
   dungeon_options, load_dungeon_schedule, save_dungeon_schedule
 )
-from gui_server import GuiServer
 from schedule_manager import Scheduler
 from storage import DiamondStore, ExecutionStore, STATUS_BUTTON
 
@@ -97,7 +96,7 @@ class WebSocketServer:
         self.selected_by_pc[pc_id] = selected
         self.notify("selection_changed", pc_id, selected)
 
-  def gui_snapshot(self):
+  def snapshot(self):
     return {
       "errors": self.history.open_errors(),
       "alerts": self.alerts,
@@ -109,7 +108,6 @@ class WebSocketServer:
       "status": self.scheduler.status,
       "intervals": self.scheduler.intervals.copy(),
       "dungeon_schedule": self.dungeon_schedule_state(),
-      "button_configs": self.groups_by_pc,
       "rare_masks": {pc: buttons[utils.RARE_ON]["charging"]
                      for pc, buttons in self.buttons_by_pc.items() if utils.RARE_ON in buttons
                      and "charging" in buttons[utils.RARE_ON]},
@@ -393,15 +391,6 @@ class WebSocketServer:
       return
     self.notify("diamond_changed")
 
-  def load_diamonds(self):
-    try:
-      records = self.diamonds.records()
-    except sqlite3.Error:
-      utils.logging.exception("다이아 조회 실패")
-      self.notify("diamond_error", "조회 실패 (로그 확인)")
-      return
-    self.notify("diamond_records", records)
-
   def set_game_server(self, pc_id, name, game_server):
     try:
       self.diamonds.set_game_server(pc_id, name, game_server)
@@ -472,15 +461,6 @@ class WebSocketServer:
     self.publish_errors()
     self.set_selection(pc, list(self.characters_by_pc.get(pc, {})))
     self.notify("display_reset", pc)
-
-  def load_history(self, day):
-    try:
-      records = self.history.records(day)
-    except sqlite3.Error:
-      utils.logging.exception("실행 이력 조회 실패")
-      self.notify("history_error", "실행 이력 조회 실패 (로그 확인)")
-      return
-    self.notify("history_records", day, records)
 
   def prune_history(self):
     try:
@@ -554,13 +534,11 @@ def load_buttons():
   return buttons
 
 
-def main(host="0.0.0.0", port=GAME_PORT, gui_port=GUI_PORT, web=False, web_port=WEB_PORT, web_dir=None, web_host="127.0.0.1"):
-  server = gui = web_service = None
+def main(host="0.0.0.0", port=GAME_PORT, web=True, web_port=WEB_PORT, web_dir=None, web_host="127.0.0.1"):
+  server = web_service = None
   try:
     server = WebSocketServer(host, port, buttons_by_pc=load_buttons())
     server.runServer()
-    gui = GuiServer(server, gui_port)
-    gui.start()
     if web:
       from web_server import WebServer
       try:
@@ -575,9 +553,9 @@ def main(host="0.0.0.0", port=GAME_PORT, gui_port=GUI_PORT, web=False, web_port=
       else:
         print(f"웹 관리 화면: http://{web_host}:{web_service.listener.server_port}/", flush=True)
         print(f"접속 키 파일: {web_service.token_path}", flush=True)
-    print(f"서버 실행 중 {host}:{server.server.server_port} / GUI 포트 {gui.listener.server_port}"
+    print(f"서버 실행 중 {host}:{server.server.server_port}"
           " (종료 Ctrl+C)", flush=True)
-    while server.server.started and gui.listener.started:
+    while server.server.started:
       gevent.sleep(1)
     utils.logging.error("서버가 예기치 않게 중지되었습니다.")
     return 1
@@ -592,12 +570,8 @@ def main(host="0.0.0.0", port=GAME_PORT, gui_port=GUI_PORT, web=False, web_port=
       if web_service is not None:
         web_service.stop()
     finally:
-      try:
-        if gui is not None:
-          gui.stop()
-      finally:
-        if server is not None:
-          server.cleanup()
+      if server is not None:
+        server.cleanup()
 
 
 if __name__ == "__main__":
@@ -605,7 +579,7 @@ if __name__ == "__main__":
   parser = argparse.ArgumentParser(description="LORDNINE 서버")
   parser.add_argument("--host", default="0.0.0.0", help="게임 클라이언트 바인딩 주소")
   parser.add_argument("--port", type=int, default=GAME_PORT, help="게임 클라이언트 포트")
-  parser.add_argument("--web", action="store_true", help="로컬 웹 관리 화면 활성화")
+  parser.add_argument("--web", action="store_true", default=True, help="웹 관리 화면 기본 활성화 (기존 실행 옵션 호환)")
   parser.add_argument("--web-host", default="127.0.0.1", help="웹 관리 화면 바인딩 주소")
   parser.add_argument("--web-port", type=int, default=WEB_PORT)
   parser.add_argument("--web-dir", help="React 빌드 dist 경로")

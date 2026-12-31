@@ -63,7 +63,7 @@ class ServerCoreTest(unittest.TestCase):
       }})
     self.ws.set_time()
     self.assertEqual([job.at_time.hour for job in self.ws.scheduler.get_jobs("routine")], [11, 19])
-    self.assertEqual(self.ws.gui_snapshot()["dungeon_schedule"], {"options": {}, "selected": {}})
+    self.assertEqual(self.ws.snapshot()["dungeon_schedule"], {"options": {}, "selected": {}})
     self.ws.set_dungeon_schedule("격전의섬", "격전의섬60레벨")
     self.assertEqual(self.ws.dungeon_schedule, {})
 
@@ -143,7 +143,7 @@ class ServerCoreTest(unittest.TestCase):
     ws.set_alerts(False)
     second = self.make_server()
     self.assertFalse(second.alerts)
-    self.assertEqual(len(second.gui_snapshot()["errors"]), 4)
+    self.assertEqual(len(second.snapshot()["errors"]), 4)
     second.delete_history()
     self.assertFalse(second.history.open_errors())
 

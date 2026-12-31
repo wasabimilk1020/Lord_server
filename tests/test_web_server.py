@@ -1,6 +1,7 @@
 import datetime
 import sqlite3
 import tempfile
+import queue
 import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
@@ -85,7 +86,7 @@ class WebServerTest(unittest.TestCase):
     self.assertEqual(self.call("run", pc="PC01", name="우편"), {"PC01": "전송 완료"})
     self.assertTrue(ws.send_command("PC02", status, "status_check"))
     expected = [dungeon, status, "우편"]
-    self.assertEqual(ws.gui_snapshot()["running"]["PC01"], expected)
+    self.assertEqual(ws.snapshot()["running"]["PC01"], expected)
     self.assertEqual(self.call("snapshot")["pcs"][0]["running"], expected)
     self.assertEqual(self.call("snapshot")["pcs"][1]["running"], [status])
 
@@ -123,7 +124,7 @@ class WebServerTest(unittest.TestCase):
     row, = self.call("history", day=datetime.date.today().isoformat())["records"]
     self.ws.logEvent("sid1", ["실패", "A1", 0])
     self.assertEqual(self.call("snapshot")["pcs"][0]["logs"]["A1"]["message"], "실패")
-    self.ws.reset_errors("PC01")  # PyQt의 reset도 웹에 반영
+    self.ws.reset_errors("PC01")  # 서버에서 변경한 reset도 웹에 반영
     self.assertFalse(self.call("snapshot")["pcs"][0]["logs"])
     self.assertFalse(self.call("snapshot")["errors"])
     self.call("resolve", pc="PC01", id=row[0], stamp=row[6], manual=True)
@@ -316,6 +317,74 @@ class WebServerTest(unittest.TestCase):
     self.assertTrue(selected["ok"])
     self.assertEqual(self.ws.selected_by_pc["PC01"], ("B1",))
 
+
+
+  def test_game_and_web_socketio_end_to_end_and_reconnect(self):
+    data_dir = self.root / "real"
+    data_dir.mkdir()
+    groups = {"PC01": {"루틴": {"우편": dict(x=10, y=2, xRange=3, yRange=4, charging=1),
+                               "라탄": dict(x=1, y=2, xRange=3, yRange=4, charging=0)}}}
+    game_server = WebSocketServer("127.0.0.1", 0, buttons_by_pc=groups, data_dir=data_dir)
+    self.addCleanup(game_server.cleanup)
+    game_server.runServer()
+    game_server.set_alerts(False)
+    web = WebServer(game_server, port=0, dist=self.dist, token_path=data_dir / "token")
+    self.addCleanup(web.stop)
+    web.start()
+
+    def exchange():
+      game = socketio.Client(reconnection=False)
+      client = socketio.Client(reconnection=False)
+      received = queue.Queue()
+      game.on("button_schedule", received.put)
+      def request(action, **args):
+        result = client.call("request", {"action": action, **args}, timeout=3)
+        self.assertTrue(result["ok"], result)
+        return result["data"]
+      def connect_web():
+        client.connect(f"http://127.0.0.1:{web.listener.server_port}",
+                       auth={"token": web.key}, transports=["polling"], wait_timeout=3)
+      try:
+        game.connect(f"http://127.0.0.1:{game_server.server.server_port}?computer_id=PC01",
+                     transports=["polling"], wait_timeout=3)
+        game.call("revAccount", {"A": 101, "B": 102}, timeout=3)
+        connect_web()
+        pc = request("snapshot")["pcs"][0]
+        self.assertTrue(pc["online"])
+        self.assertEqual(pc["characters"], ["A", "B"])
+        request("select", pc="PC01", names=["B"])
+        request("schedule")
+        request("status", pc="PC01", enabled=True)
+        self.assertEqual(request("run", pc="PC01", name="우편"), {"PC01": "전송 완료"})
+        self.assertEqual(received.get(timeout=3), {"우편": [10, 2, 3, 4, 1], "character_list": {"B": 102}})
+        self.assertEqual(request("snapshot")["pcs"][0]["running"], ["우편"])
+        game.call("logEvent", ["실패", "B", 0], timeout=3)
+        game.call("execution_result", dict(button_name="우편", character_name="B",
+                                          result="ROUTINE_FAILED", message="실패"), timeout=3)
+        game.call("task_finished", "우편", timeout=3)
+        state = request("snapshot")
+        self.assertTrue(state["errors"])
+        self.assertTrue(state["times"])
+        self.assertEqual(state["pcs"][0]["logs"]["B"]["message"], "실패")
+        self.assertEqual(state["pcs"][0]["running"], [])
+        self.assertIsNotNone(state["pcs"][0]["status"])
+        rows = request("history", day=datetime.date.today().isoformat())["records"]
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0][1:6], ["PC01", "B", "우편", "ROUTINE_FAILED", "실패"])
+        client.disconnect()
+        connect_web()
+        after = request("snapshot")
+        for key in ("times", "errors"):
+          self.assertEqual(after[key], state[key])
+        self.assertEqual(after["pcs"][0], state["pcs"][0])
+        with self.assertRaises(queue.Empty):
+          received.get(timeout=0.2)
+        self.assertEqual(request("history", day=datetime.date.today().isoformat())["records"], rows)
+      finally:
+        client.disconnect()
+        game.disconnect()
+
+    gevent.get_hub().threadpool.spawn(exchange).get(timeout=15)
 
 if __name__ == "__main__":
   unittest.main()

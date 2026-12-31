@@ -1,46 +1,21 @@
-import os
 import socket
 import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
-os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-
-from PyQt5.QtWidgets import QApplication, QMainWindow, QMessageBox
-
-import gui_main
 import server
-
-
-class CloseTestWindow(QMainWindow):
-  # 스케줄러와 운영 DB를 열지 않고 실제 종료 핸들러만 사용한다.
-  closeEvent = gui_main.MainWindow.closeEvent
+import web_server
 
 
 class ServerLifecycleTest(unittest.TestCase):
-  @classmethod
-  def setUpClass(cls):
-    cls.app = QApplication.instance() or QApplication([])
-
   def setUp(self):
     self.temp = tempfile.TemporaryDirectory()
     self.addCleanup(self.temp.cleanup)
-    self.ws = server.WebSocketServer("127.0.0.1", 0, buttons_by_pc={}, data_dir=self.temp.name)
+    self.root = Path(self.temp.name)
+    self.ws = server.WebSocketServer("127.0.0.1", 0, buttons_by_pc={}, data_dir=self.root)
     self.addCleanup(self.ws.cleanup)
-
-  def test_close_cancel_then_accept(self):
-    window = CloseTestWindow()
-    self.addCleanup(window.deleteLater)
-    self.ws.runServer()
-    with patch.object(QMessageBox, "question", side_effect=[QMessageBox.No, QMessageBox.Yes]):
-      self.assertFalse(window.close())
-      self.assertTrue(window.close())
-    self.assertTrue(self.ws.server.started)
-    self.assertIsNotNone(self.ws.scheduler.worker)
-    with patch.object(self.ws.sio, "shutdown", create=True) as shutdown:
-      self.ws.cleanup()
-      self.ws.cleanup()
-      shutdown.assert_called_once()
+    self.web = None
 
   def test_port_in_use(self):
     with socket.socket() as occupied:
@@ -51,30 +26,68 @@ class ServerLifecycleTest(unittest.TestCase):
         self.ws.runServer()
       self.assertIsNone(self.ws.server)
 
-  def test_gui_port_in_use_releases_game_port(self):
-    with socket.socket() as occupied:
-      occupied.bind(("127.0.0.1", 0))
-      occupied.listen()
-      with patch.object(server, "WebSocketServer", return_value=self.ws), \
-           patch.object(server, "load_buttons", return_value={}), \
-           self.assertLogs(level="ERROR"):
-        self.assertEqual(server.main(gui_port=occupied.getsockname()[1]), 1)
-      self.assertFalse(self.ws.server.started)
-      self.assertIsNone(self.ws.scheduler.worker)
-
   def test_start_failure_closes_listener(self):
     with patch.object(server.pywsgi.WSGIServer, "start", side_effect=OSError("start")):
       with self.assertRaises(OSError):
         self.ws.runServer()
     self.assertEqual(self.ws.server.socket.fileno(), -1)
 
+  def test_default_web_starts_alongside_game_and_cleanup_releases_both(self):
+    def interrupt(_):
+      self.assertTrue(self.ws.server.started)
+      self.assertTrue(self.web.listener.started)
+      self.assertIsNotNone(self.ws.scheduler.worker)
+      self.assertEqual(self.ws.scheduler.times, [])
+      self.assertFalse(self.ws.scheduler.status)
+      raise KeyboardInterrupt
+
+    actual = web_server.WebServer
+    def make_web(ws, **kwargs):
+      self.web = actual(ws, token_path=self.root / "token", **kwargs)
+      return self.web
+
+    with patch.object(server, "WebSocketServer", return_value=self.ws), \
+         patch.object(server, "load_buttons", return_value={}), \
+         patch.object(web_server, "WebServer", side_effect=make_web), \
+         patch.object(server, "gevent", wraps=server.gevent) as loop:
+      loop.sleep.side_effect = interrupt
+      self.assertEqual(server.main(web_port=0, web_dir=self.root), 0)
+    self.assertFalse(self.ws.server.started)
+    self.assertFalse(self.web.listener.started)
+    self.assertIsNone(self.ws.scheduler.worker)
+    self.assertIsNone(self.ws.web_observer)
+
+  def test_web_port_collision_preserves_game_server_until_shutdown(self):
+    actual = web_server.WebServer
+    def make_web(ws, **kwargs):
+      self.web = actual(ws, token_path=self.root / "token", **kwargs)
+      return self.web
+    def interrupt(_):
+      self.assertTrue(self.ws.server.started)
+      self.assertIsNotNone(self.ws.scheduler.worker)
+      self.assertIsNone(self.ws.web_observer)
+      raise KeyboardInterrupt
+
+    with socket.socket() as occupied:
+      occupied.bind(("127.0.0.1", 0))
+      occupied.listen()
+      with patch.object(server, "WebSocketServer", return_value=self.ws), \
+           patch.object(server, "load_buttons", return_value={}), \
+           patch.object(web_server, "WebServer", side_effect=make_web), \
+           patch.object(server, "gevent", wraps=server.gevent) as loop, \
+           self.assertLogs(level="ERROR"):
+        loop.sleep.side_effect = interrupt
+        self.assertEqual(server.main(web_port=occupied.getsockname()[1]), 0)
+    self.assertFalse(self.ws.server.started)
+    self.assertIsNone(self.ws.scheduler.worker)
+
   def test_server_stops_first(self):
     with patch.object(server, "WebSocketServer", return_value=self.ws), \
          patch.object(server, "load_buttons", return_value={}), \
-         patch.object(server, "GuiServer"), \
-         patch.object(server.gevent, "sleep", side_effect=lambda _: self.ws.server.stop()), \
+         patch.object(server, "gevent", wraps=server.gevent) as loop, \
          self.assertLogs(level="ERROR"):
-      self.assertEqual(server.main(gui_port=0), 1)
+      loop.sleep.side_effect = lambda _: self.ws.server.stop()
+      self.assertEqual(server.main(web=False), 1)
     self.assertTrue(self.ws.cleanup_done)
     self.assertIsNone(self.ws.scheduler.worker)
 
@@ -85,11 +98,8 @@ class ServerLifecycleTest(unittest.TestCase):
          patch.object(self.ws.sio, "shutdown", create=True, side_effect=RuntimeError("shutdown")), \
          self.assertLogs(level="ERROR") as logs:
       self.ws.cleanup()
+      self.ws.cleanup()
       self.assertEqual([call.args[0] for call in disconnect.call_args_list], ["sid1", "sid2"])
       self.assertEqual(len(logs.records), 2)
       self.assertFalse(self.ws.server.started)
       self.assertFalse(self.ws.connect("sid3", {"QUERY_STRING": "computer_id=PC03"}))
-
-
-if __name__ == "__main__":
-  unittest.main()

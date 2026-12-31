@@ -1,11 +1,8 @@
 import json
 import logging
-from pathlib import Path
 
 
-GUI_HOST = "127.0.0.1"
 GAME_PORT = 5010
-GUI_PORT = 5011
 WEB_PORT = 5012
 PC_COUNT = 3
 STATUS_MINUTES = 30
@@ -58,11 +55,3 @@ def save_dungeon_schedule(path, selected):
   temp = path.with_suffix(".tmp")
   temp.write_text(json.dumps(selected, ensure_ascii=False, indent=2), encoding="utf-8")
   temp.replace(path)
-
-
-def token_file(port):
-  return Path.home() / f".lord-gui-{port}.token"
-
-
-def encode(event, *args):
-  return (json.dumps([event, args], ensure_ascii=False) + "\n").encode("utf-8")

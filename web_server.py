@@ -1,4 +1,4 @@
-"""웹 관리 인터페이스. 게임 Socket.IO 및 PyQt TCP와 별도의 로컬 포트."""
+"""웹 관리 인터페이스. 게임 Socket.IO와 별도의 관리 포트."""
 import base64
 import copy
 import datetime
@@ -118,7 +118,7 @@ class WebController:
       self.history_rev += 1
     elif event == "diamond_changed":
       self.diamond_rev += 1
-    # 조회 응답은 PyQt 및 웹 간 브로드캐스트하지 않는다.
+    # 조회 응답은 웹 클라이언트에 브로드캐스트하지 않는다.
     return event in ("log", "set_account", "client_status", "command_sent", "task_finished",
                      "errors", "alerts", "schedule_times", "dungeon_schedule", "status_interval",
                      "status_schedule", "selection_changed", "rare_conditions", "history_changed",
@@ -126,7 +126,7 @@ class WebController:
 
   def snapshot(self):
     server = self.server
-    raw = server.gui_snapshot()
+    raw = server.snapshot()
     pcs = []
     for pc in sorted(server.buttons_by_pc):
       groups = []
