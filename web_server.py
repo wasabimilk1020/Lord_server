@@ -396,6 +396,14 @@ class WebController:
     if action == "alerts":
       s.set_alerts(self.boolean(payload.get("enabled")))
       return None
+    if action == "push_status":
+      return s.push.status(payload.get("endpoint"))
+    if action == "push_register":
+      return s.push.register(payload.get("subscription"), payload.get("mode"))
+    if action == "push_remove":
+      return s.push.remove(payload.get("endpoint"))
+    if action == "push_test":
+      return s.push.test(payload.get("endpoint"))
     if action == "schedule":
       s.set_time()
       return None
@@ -531,7 +539,8 @@ class WebServer:
     try:
       result = self.controller.dispatch(payload)
       # 상태 변동 여부를 기존 notify로 전달하고, 오류 없는 응답만 전송한다.
-      if payload.get("action") not in ("snapshot", "history", "report", "diamonds", "images", "image", "button_config"):
+      if payload.get("action") not in ("snapshot", "history", "report", "diamonds", "images", "image", "button_config",
+                                       "push_status", "push_register", "push_remove", "push_test"):
         self.queue_state()
       return {"ok": True, "data": result}
     except (ValueError, TypeError) as exc:

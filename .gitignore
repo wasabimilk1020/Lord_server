@@ -10,3 +10,7 @@ __pycache__/
 
 dungeon_schedule.json
 dungeon_schedule.tmp
+
+# Private Web Push key and subscriptions
+web_push.json
+web_push.tmp

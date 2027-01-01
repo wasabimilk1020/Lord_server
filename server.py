@@ -18,6 +18,7 @@ from shared import (
   dungeon_options, load_dungeon_schedule, save_dungeon_schedule
 )
 from schedule_manager import Scheduler
+from push_notifications import PushNotifications
 from storage import DiamondStore, ExecutionStore, STATUS_BUTTON
 
 
@@ -43,6 +44,7 @@ class WebSocketServer:
 
     self.history = ExecutionStore(Path(data_dir) / "execution_history.db")
     self.alerts = self.history.alerts_enabled()
+    self.push = PushNotifications(data_dir)
     self.diamonds = DiamondStore(Path(data_dir) / "diamond.db")
     self.scheduler = Scheduler(self.run_scheduled, self.notify)
 
@@ -415,13 +417,19 @@ class WebSocketServer:
     if saved:
       self.notify("history_changed")
 
-    if first and self.alerts:
+    if first:
       routine = data["button_name"]
       if routine == STATUS_BUTTON:
         routine = "Status Check"
-      gevent.get_hub().threadpool.spawn(
-        self.show_toast, computer_id, str(data["character_name"]), routine, data.get("message") or data["result"]
-      )
+      name = str(data["character_name"])
+      message = data.get("message") or data["result"]
+      if self.alerts:
+        gevent.get_hub().threadpool.spawn(self.show_toast, computer_id, name, routine, message)
+      # PC 토스트 설정과 기기별 푸시 설정은 독립적이다. 신규 판정은 공유한다.
+      try:
+        self.push.notify(computer_id, name, routine, message)
+      except Exception:
+        utils.logging.exception("푸시 알림 대기열 등록 실패")
 
   @staticmethod
   def show_toast(pc, name, routine, message):
@@ -500,6 +508,7 @@ class WebSocketServer:
       return
     self.cleanup_done = True
     self.scheduler.stop()
+    self.push.stop()
 
     for pc, sid in list(self.pcList.items()):
       try:

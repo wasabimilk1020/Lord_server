@@ -2,3 +2,4 @@ python-socketio
 gevent
 schedule
 windows-toasts; sys_platform == "win32"
+pywebpush>=2.5,<3
